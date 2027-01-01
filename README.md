@@ -2,7 +2,7 @@
 
 設定の期待値、共有フック、Renovate の共通設定の配布元です。複数の GitHub リポジトリの設定を `settings/expected.json` の期待値と比較し、必要に応じて揃えます。
 
-共有フックは [docs/shared-hooks.md](docs/shared-hooks.md) を参照してください。Renovate の共通設定は `"extends": ["github>yuta-yoshinaga/repo-standards"]` で使います。`main` に入った変更は、各リポジトリに PR を出さなくても次の Renovate の実行から 25 リポジトリに反映されます（フックは SHA 固定なので、取り込むまで変わりません）。共通設定に入れるのは全リポジトリで同じ値だけにし、グループ分けなどは各リポジトリに書きます。
+共有フックは [docs/shared-hooks.md](docs/shared-hooks.md) を参照してください。Renovate の共通設定は `"extends": ["github>yuta-yoshinaga/repo-standards"]` で使います。`main` に入った変更は、各リポジトリに PR を出さなくても次の Renovate の実行からすべてのリポジトリに反映されます（フックは SHA 固定なので、取り込むまで変わりません）。共通設定に入れるのは全リポジトリで同じ値だけにし、グループ分けなどは各リポジトリに書きます。
 
 ## 使い方
 
