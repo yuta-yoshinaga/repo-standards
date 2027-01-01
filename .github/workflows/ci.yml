@@ -17,3 +17,67 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 -I -m unittest discover -s tests -v
+
+  hook-tests:
+    name: Hook Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Preserve denied commands
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --depth=1 origin "$BASE_SHA"
+          bash .github/scripts/denied-commands-kept.sh "$BASE_SHA"
+      - name: Run hook tests
+        shell: bash
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          tests=(.claude/hooks/*.test.sh .agents/hooks/*.test.sh .github/scripts/*.test.sh)
+          if ((${#tests[@]} == 0)); then
+            echo 'no hook test files found' >&2
+            exit 1
+          fi
+
+          tmpdir=$(mktemp -d)
+          trap 'rm -rf "$tmpdir"' EXIT
+          failed=()
+          for ((start=0; start<${#tests[@]}; start+=4)); do
+            pids=()
+            end=$((start + 4))
+            if ((end > ${#tests[@]})); then end=${#tests[@]}; fi
+            for ((i=start; i<end; i++)); do
+              (
+                bash "${tests[i]}" >"$tmpdir/$i.log" 2>&1
+                echo $? >"$tmpdir/$i.status"
+              ) &
+              pids+=("$!")
+            done
+            for pid in "${pids[@]}"; do wait "$pid" || true; done
+            for ((i=start; i<end; i++)); do
+              cat "$tmpdir/$i.log"
+              if [[ $(cat "$tmpdir/$i.status") != 0 ]]; then
+                failed+=("${tests[i]}")
+              fi
+            done
+          done
+          if ((${#failed[@]})); then
+            echo 'Failed hook tests:' >&2
+            printf ' - %s\n' "${failed[@]}" >&2
+            exit 1
+          fi
+
+  renovate-preset:
+    name: Renovate Preset
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npx --yes --min-release-age=7 --package renovate@45 -- renovate-config-validator --strict --no-global default.json renovate.json
