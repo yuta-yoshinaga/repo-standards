@@ -1,6 +1,6 @@
 # リポジトリ設定チェック
 
-複数の GitHub リポジトリの設定を `settings/expected.json` の期待値と比較します。読み取り専用で、設定を変更しません。現在あるコマンドは `check` だけです。
+複数の GitHub リポジトリの設定を `settings/expected.json` の期待値と比較し、必要に応じて揃えます。
 
 ## 使い方
 
@@ -9,9 +9,13 @@ Python 3.12 と `gh` が必要です。`gh` で GitHub に認証した後、次�
 ```sh
 python3 -I scripts/repo_settings.py check
 python3 -I scripts/repo_settings.py check reversigo reversiruby
+python3 -I scripts/repo_settings.py apply --only allow_squash_merge reversigo
+python3 -I scripts/repo_settings.py apply --yes --only allow_squash_merge reversigo
 ```
 
-終了コードは `0` が差なし、`1` が設定差あり、`2` が取得失敗または設定ファイルの誤りです。取得に失敗した項目は一致として扱いません。
+`apply` は `--yes` を付けるまで表示だけで、設定を変更しません。`--only` で対象設定を絞れます。ブランチの保護で自動で変えるのは、従来のブランチ保護があるリポジトリで PR を必須にすることだけです。必須チェックなどは「手で変える」と表示します。
+
+`check` の終了コードは `0` が差なし、`1` が差あり、`2` が取得の失敗か設定ファイルの誤りです。`apply` は `0` が表示だけか、すべて反映、`1` が手で変える項目の残り、`2` が取得・変更の失敗か未反映です。取得に失敗した項目は一致として扱いません。
 
 ## 期待値
 
