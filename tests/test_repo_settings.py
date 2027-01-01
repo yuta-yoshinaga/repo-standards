@@ -142,5 +142,140 @@ class CheckTests(unittest.TestCase):
             self.assertEqual(rs.main(["check", "not-listed"]), 2)
 
 
+class ApplyTests(unittest.TestCase):
+    def setup_data(self):
+        data = expected()
+        return data, data["repositories"][0]
+
+    def current(self, data, **changes):
+        result = copy.deepcopy(data["defaults"])
+        result.update(changes)
+        return result
+
+    def test_dry_run_never_writes(self):
+        data, repo = self.setup_data()
+        current = self.current(data, allow_squash_merge=not data["defaults"]["allow_squash_merge"])
+        out = io.StringIO()
+        with patch.object(rs, "inspect_repository", return_value=(current, "main", False)), patch.object(rs, "gh_write") as write, contextlib.redirect_stdout(out):
+            self.assertEqual(rs.apply(data, [repo]), 0)
+        write.assert_not_called()
+        self.assertIn("→", out.getvalue())
+
+    def test_write_methods_endpoints_and_grouping(self):
+        current = {"allow_squash_merge": False, "allow_merge_commit": False, "secret_scanning": "disabled", "secret_scanning_push_protection": "disabled", "actions_default_permissions": "read", "actions_can_approve_pull_requests": False}
+        changes = [("allow_squash_merge", False, True), ("allow_merge_commit", False, True), ("secret_scanning", "disabled", "enabled"), ("secret_scanning_push_protection", "disabled", "enabled"), ("actions_can_approve_pull_requests", False, True)]
+        with patch.object(rs, "gh_write") as write:
+            rs._write_repository("o", "r", changes, current, "main")
+        got = [(c.args[0], c.args[1], c.args[2] if len(c.args) > 2 else None) for c in write.call_args_list]
+        self.assertIn(("PATCH", "repos/o/r", {"allow_squash_merge": True, "allow_merge_commit": True}), got)
+        self.assertIn(("PATCH", "repos/o/r", {"security_and_analysis": {"secret_scanning": {"status": "enabled"}, "secret_scanning_push_protection": {"status": "enabled"}}}), got)
+        self.assertIn(("PUT", "repos/o/r/actions/permissions/workflow", {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": True}), got)
+
+    def test_dependabot_and_branch_write(self):
+        current = {"dependabot_security_updates": "disabled"}
+        with patch.object(rs, "gh_write") as write:
+            rs._write_repository("o", "r", [("dependabot_security_updates", "disabled", "enabled"), ("branch_pull_request_required", False, True)], current, "topic/a")
+        self.assertEqual([c.args[:2] for c in write.call_args_list], [("PUT", "repos/o/r/vulnerability-alerts"), ("PUT", "repos/o/r/automated-security-fixes"), ("PATCH", "repos/o/r/branches/topic%2Fa/protection/required_pull_request_reviews")])
+        with patch.object(rs, "gh_write") as write:
+            rs._write_repository("o", "r", [("dependabot_security_updates", "enabled", "disabled")], current, "main")
+        self.assertEqual(write.call_args.args[:2], ("DELETE", "repos/o/r/automated-security-fixes"))
+
+    def test_without_legacy_protection_is_manual_and_only_validation(self):
+        data, repo = self.setup_data()
+        data["defaults"]["branch_pull_request_required"] = True
+        current = self.current(data, branch_pull_request_required=False)
+        output = io.StringIO()
+        with patch.object(rs, "inspect_repository", return_value=(current, "main", False)), patch.object(rs, "gh_write") as write, contextlib.redirect_stdout(output):
+            self.assertEqual(rs.apply(data, [repo]), 0)
+            self.assertEqual(rs.apply(data, [repo], yes=True), 1)
+        write.assert_not_called()
+        self.assertIn("(手で変える)", output.getvalue())
+        with self.assertRaises(rs.CheckError):
+            rs.apply(data, [repo], ["unknown"])
+
+    def run_apply(self, data, state, only=None, yes=True, stale_reads=0, broken_reads=(), broken_writes=()):
+        """Run apply against an in-memory GitHub. Returns exit code, stdout, stderr, and writes."""
+        reads, writes = {}, []
+
+        def inspect(_owner, repo, include_details=False):
+            if repo in broken_reads:
+                raise rs.CheckError("read failed")
+            reads[repo] = reads.get(repo, 0) + 1
+            if reads[repo] == 1:
+                before[repo] = dict(state[repo])
+            # The first read is the real state; after a write, old values can linger.
+            lingering = 1 < reads[repo] <= 1 + stale_reads
+            values = dict(before[repo] if lingering else state[repo])
+            return (values, "main", True) if include_details else values
+
+        def write(method, endpoint, body=None):
+            repo = endpoint.split("/")[2]
+            if repo in broken_writes:
+                raise rs.CheckError("write failed")
+            writes.append((method, endpoint, body))
+            state[repo].update(body)
+
+        before = {}
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(rs, "inspect_repository", side_effect=inspect), patch.object(rs, "gh_write", side_effect=write), \
+                patch.object(rs, "wait_before_retry"), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = rs.apply(data, list(state), only, yes)
+        return code, out.getvalue(), err.getvalue(), writes
+
+    def test_exception_is_the_target_and_only_narrows_the_settings(self):
+        data, repo = self.setup_data()
+        data["exceptions"][repo] = {"allow_squash_merge": {"value": False, "reason": "test"}}
+        state = {repo: self.current(data, allow_squash_merge=True, allow_rebase_merge=False)}
+        code, out, _err, writes = self.run_apply(data, state, ["allow_squash_merge"])
+        self.assertEqual(code, 0)
+        self.assertEqual(writes, [("PATCH", f"repos/yuta-yoshinaga/{repo}", {"allow_squash_merge": False})])
+        self.assertNotIn("allow_rebase_merge", out)
+
+    def test_change_that_shows_late_is_applied(self):
+        data, repo = self.setup_data()
+        code, out, err, _writes = self.run_apply(data, {repo: self.current(data, allow_squash_merge=False)}, stale_reads=2)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("1 リポジトリの 1 項目を変えました。", out)
+
+    def test_change_that_never_shows_is_an_error_and_not_counted(self):
+        data, repo = self.setup_data()
+        code, out, err, _writes = self.run_apply(data, {repo: self.current(data, allow_squash_merge=False)}, stale_reads=99)
+        self.assertEqual(code, 2)
+        self.assertIn("反映されていません", err)
+        self.assertIn("0 リポジトリの 0 項目を変えました。", out)
+
+    def test_failed_write_is_not_counted_and_others_continue(self):
+        data, first = self.setup_data()
+        second = data["repositories"][2]
+        state = {name: self.current(data, allow_squash_merge=False) for name in (first, second)}
+        code, out, err, writes = self.run_apply(data, state, broken_writes=(first,))
+        self.assertEqual(code, 2)
+        self.assertIn(f"{first}: 変更失敗", err)
+        self.assertEqual([w[1] for w in writes], [f"repos/yuta-yoshinaga/{second}"])
+        self.assertIn("1 リポジトリの 1 項目を変えました。", out)
+
+    def test_repository_that_cannot_be_read_is_not_written(self):
+        data, first = self.setup_data()
+        second = data["repositories"][2]
+        state = {name: self.current(data, allow_squash_merge=False) for name in (first, second)}
+        for yes, expected_writes in ((False, 0), (True, 1)):
+            with self.subTest(yes=yes):
+                code, _out, err, writes = self.run_apply(data, copy.deepcopy(state), yes=yes, broken_reads=(first,))
+                self.assertEqual(code, 2)
+                self.assertIn(f"{first}: 取得失敗", err)
+                self.assertEqual(len(writes), expected_writes)
+
+    def test_changing_one_actions_value_sends_the_current_other_value(self):
+        for current, change, body in (
+            ({"actions_default_permissions": "write", "actions_can_approve_pull_requests": False},
+             ("actions_default_permissions", "write", "read"), {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": False}),
+            ({"actions_default_permissions": "write", "actions_can_approve_pull_requests": False},
+             ("actions_can_approve_pull_requests", False, True), {"default_workflow_permissions": "write", "can_approve_pull_request_reviews": True}),
+        ):
+            with self.subTest(change=change), patch.object(rs, "gh_write") as write:
+                rs._write_repository("o", "r", [change], current, "main")
+                write.assert_called_once_with("PUT", "repos/o/r/actions/permissions/workflow", body)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -56,6 +56,24 @@
         "value": false,
         "reason": "Actions で PR を作らないので、PR の作成を許す必要がない"
       }
+    },
+    "ReversiPython": {
+      "allow_auto_merge": {
+        "value": true,
+        "reason": "Renovate の小さな更新を、必須チェックが通ったら自動でマージしている"
+      }
+    },
+    "reversi4colorwpf": {
+      "allow_auto_merge": {
+        "value": true,
+        "reason": "Renovate の小さな更新を、必須チェックが通ったら自動でマージしている"
+      }
+    },
+    "my_english_learningtracker_app": {
+      "actions_can_approve_pull_requests": {
+        "value": false,
+        "reason": "Actions で PR を作らないので、PR の作成を許す必要がない"
+      }
     }
   }
 }
