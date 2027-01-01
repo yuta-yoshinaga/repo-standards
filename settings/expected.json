@@ -1,0 +1,61 @@
+{
+  "owner": "yuta-yoshinaga",
+  "repositories": [
+    "ReversiAspDotNetCore",
+    "ReversiPython",
+    "electron_reversi",
+    "electron_reversi4color",
+    "go_trumpcards",
+    "java_trumpcards",
+    "line-bot-weather",
+    "my_english_learningtracker_app",
+    "nuxt_weather",
+    "reversi4colorform",
+    "reversi4colorjava",
+    "reversi4colorphp",
+    "reversi4colorwpf",
+    "reversiform",
+    "reversigo",
+    "reversijava",
+    "reversinodejs",
+    "reversiphp",
+    "reversiruby",
+    "reversirust",
+    "reversispring",
+    "reversiwpf",
+    "reversizig",
+    "typescript_trumpcards",
+    "repo-standards"
+  ],
+  "defaults": {
+    "allow_squash_merge": true,
+    "allow_merge_commit": true,
+    "allow_rebase_merge": true,
+    "allow_auto_merge": false,
+    "allow_update_branch": false,
+    "delete_branch_on_merge": true,
+    "secret_scanning": "enabled",
+    "secret_scanning_push_protection": "enabled",
+    "dependabot_security_updates": "enabled",
+    "actions_default_permissions": "read",
+    "actions_can_approve_pull_requests": true,
+    "branch_pull_request_required": true,
+    "branch_status_checks_required": true,
+    "branch_force_push_blocked": true,
+    "branch_deletion_blocked": true
+  },
+  "exceptions": {
+    "reversigo": {
+      "actions_can_approve_pull_requests": {
+        "value": false,
+        "reason": "共通画面の更新 PR を Actions で作らないので、PR の作成を許す必要がない"
+      }
+    },
+    "repo-standards": {
+      "actions_can_approve_pull_requests": {
+        "value": false,
+        "reason": "Actions で PR を作らないので、PR の作成を許す必要がない"
+      }
+    }
+  }
+}
