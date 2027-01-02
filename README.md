@@ -4,6 +4,8 @@
 
 共有フックは [docs/shared-hooks.md](docs/shared-hooks.md) を参照してください。Renovate の共通設定は `"extends": ["github>yuta-yoshinaga/repo-standards"]` で使います。`main` に入った変更は、各リポジトリに PR を出さなくても次の Renovate の実行からすべてのリポジトリに反映されます（フックは SHA 固定なので、取り込むまで変わりません）。共通設定に入れるのは全リポジトリで同じ値だけにし、グループ分けなどは各リポジトリに書きます。
 
+リバーシの README のひな形と確認の手順は [docs/readme.md](docs/readme.md) にあります。
+
 ## 使い方
 
 Python 3.12 と `gh` が必要です。`gh` で GitHub に認証した後、次のように実行します。
