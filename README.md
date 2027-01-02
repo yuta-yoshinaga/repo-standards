@@ -8,6 +8,8 @@ GitHub Actions でブラウザ試験の準備をする部品は [.github/actions
 
 リバーシの README のひな形と確認の手順は [docs/readme.md](docs/readme.md) にあります。
 
+リバーシの設計の基準 (役割の分け方と依存の向き) は [docs/design.md](docs/design.md) にあります。
+
 ## 使い方
 
 Python 3.12 と `gh` が必要です。`gh` で GitHub に認証した後、次のように実行します。
