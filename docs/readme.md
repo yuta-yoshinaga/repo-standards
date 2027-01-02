@@ -1,5 +1,7 @@
 # リバーシの README のひな形
 
+`CONTRIBUTING.md` のひな形は [contributing.md](contributing.md) にあります。
+
 リバーシの 22 リポジトリの README は、この形に揃えます。言語を増やすときは、ここから写して `<...>` を埋めてください。
 
 確認には Python 3.12 と `curl` を使います。
@@ -9,18 +11,21 @@ python3 -I scripts/check_readme.py                                 # 全リポ�
 python3 -I scripts/check_readme.py --file README.md reversihaskell  # コミット前の手元のファイル
 ```
 
+`--file` では、同じ場所の `CONTRIBUTING.md` も確認します。
+
 リポジトリを増やしたら、`scripts/check_readme.py` の `KINDS` に名前を足します。ほかの README に新しい版へのリンクがなければ、確認が失敗します。
 
 ## 見出しの順番
 
 | 種類 | 見出し |
 |---|---|
-| サーバー版 | できること → ルール → 動かし方 → 仕組み → ほかの版 → 開発 → ライセンス |
-| Electron 版 | できること → ルール → アプリの入れ方 → 動かし方 → 仕組み → ほかの版 → 開発 → ライセンス |
-| WPF 版、Windows Forms 版 | できること → ルール → アプリの入れ方 → 仕組み → ほかの版 → 開発 → ライセンス |
+| サーバー版 | できること → ルール → 動かし方 → 仕組み → ほかの版 → 開発 → コントリビューション → ライセンス |
+| Electron 版 | できること → ルール → アプリの入れ方 → 動かし方 → 仕組み → ほかの版 → 開発 → コントリビューション → ライセンス |
+| WPF 版、Windows Forms 版 | できること → ルール → アプリの入れ方 → 仕組み → ほかの版 → 開発 → コントリビューション → ライセンス |
 
 - 「ルール」は 4 色の版だけに書きます
 - `###` の小見出しは自由です。Go 版との違いは「仕組み」の中に書きます
+- 「コントリビューション」の節は、どのリポジトリでも同じ文にします
 - `electron_reversi` の `Privacy policy` は、署名を申し込んだ SignPath Foundation の条件なので、名前を変えません。`electron_reversi4color` は「データの保存と通信」も置けます
 
 ## サーバー版
@@ -71,6 +76,16 @@ python3 -I scripts/check_readme.py --file README.md reversihaskell  # コミッ�
 ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。変更は `develop` 向けの Pull Request で送ってください。
 
 `master` にマージすると[本番環境](https://<repo>.onrender.com/)に反映され、[Release](https://github.com/yuta-yoshinaga/<repo>/releases) も作られます。
+
+## コントリビューション
+
+コントリビューション歓迎です！手順は [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
+
+1. Fork する
+2. `develop` からブランチを作る (`git switch -c feat/amazing-feature`)
+3. コミットする (`git commit -m 'feat: add amazing feature'`)
+4. push する (`git push origin feat/amazing-feature`)
+5. `develop` へ Pull Request を送る
 
 ## ライセンス
 
