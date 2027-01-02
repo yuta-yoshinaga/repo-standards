@@ -16,14 +16,17 @@ import sys
 
 OWNER = 'yuta-yoshinaga'
 KINDS = {
-    'server': ['ReversiAspDotNetCore', 'ReversiPython', 'reversielixir', 'reversigo', 'reversihaskell',
-               'reversijava', 'reversikotlin', 'reversinodejs', 'reversiphp', 'reversiruby', 'reversirust',
-               'reversispring', 'reversiswift', 'reversizig', 'reversi4colorjava', 'reversi4colorphp'],
+    'server': ['ReversiAspDotNetCore', 'ReversiPython', 'reversic', 'reversicobol', 'reversicplusplus', 'reversid',
+               'reversielixir', 'reversigo', 'reversihaskell', 'reversijava', 'reversikotlin', 'reversinodejs',
+               'reversiobjectivec', 'reversiphp', 'reversiruby', 'reversirust', 'reversispring', 'reversiswift',
+               'reversizig', 'reversi4colorjava', 'reversi4colorphp'],
     'electron': ['electron_reversi', 'electron_reversi4color'],
     'desktop': ['reversiwpf', 'reversiform', 'reversi4colorwpf', 'reversi4colorform'],
 }
 # These have their own screens, or are the source of the shared page.
 NO_SHARED_PAGE = {*KINDS['desktop'], 'reversigo'}
+# COBOL has no usual documentation tool, and Doxygen cannot read it.
+NO_API_DOCS = {'reversicobol'}
 DOCS = Path(__file__).resolve().parents[1] / 'docs'
 KIND = {repo: kind for kind, repos in KINDS.items() for repo in repos}
 INSTALL = 'アプリの入れ方'
@@ -89,7 +92,10 @@ def check(repo, text):
         content.setdefault(name, value)
 
     # The API documentation. Pages of the Electron games is the game itself.
-    if kind != 'electron':
+    if repo in NO_API_DOCS:
+        if 'API ドキュメント' in text:
+            found.append('this repository has no API documentation')
+    elif kind != 'electron':
         sentence = re.compile(r'^\S.*の説明は \[API ドキュメント\]\(' + re.escape(pages)
                               + r'\) で読めます。`develop` にマージするたびに更新されます。$', re.M)
         if not sentence.search(content.get('仕組み', '')):

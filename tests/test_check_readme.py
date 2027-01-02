@@ -31,7 +31,7 @@ def template_readme(repo=REPO):
             .replace("<対局の流れ>", "サーバーで処理します。")
             .replace("<場所>", "server")
             .replace("<役割>", "対局を処理")
-            .replace("<ほかの 21 リポジトリすべてへのリンク>", links)
+            .replace("<ほかのリポジトリすべてへのリンク>", links)
             .replace("<コマンド>", "test")
             .replace("<内容>", "試験") + "\n")
 
@@ -217,6 +217,12 @@ class CheckReadmeTests(unittest.TestCase):
         wrong = "an Electron game has no API documentation, its page is the game"
         self.assertNotIn(wrong, cr.check("electron_reversi", text))
         self.assertIn(wrong, cr.check("electron_reversi", template_readme("electron_reversi")))
+
+    def test_cobol_has_no_api_documentation(self):
+        text = template_readme("reversicobol")
+        self.assertEqual(cr.check("reversicobol", text), ["this repository has no API documentation"])
+        text = re.sub(r"^.*の説明は \[API ドキュメント\].*\n\n", "", text, flags=re.M)
+        self.assertEqual(cr.check("reversicobol", text), [])
 
     def test_local_file_may_name_only_scripts_that_exist(self):
         text = "`bash scripts/a.sh` `.claude/scripts/b.sh` `https://example.com/scripts/c.sh` `scripts/d.sh`"

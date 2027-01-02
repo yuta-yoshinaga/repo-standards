@@ -1,6 +1,6 @@
 # リバーシの CONTRIBUTING のひな形
 
-リバーシの 22 リポジトリの `CONTRIBUTING.md` は、この形に揃えます。[go_trumpcards の CONTRIBUTING.md](https://github.com/yuta-yoshinaga/go_trumpcards/blob/develop/CONTRIBUTING.md) を元にしています。`<...>` だけを埋め、ほかの行は変えません。
+リバーシの各リポジトリの `CONTRIBUTING.md` は、この形に揃えます。[go_trumpcards の CONTRIBUTING.md](https://github.com/yuta-yoshinaga/go_trumpcards/blob/develop/CONTRIBUTING.md) を元にしています。`<...>` だけを埋め、ほかの行は変えません。
 
 README からは「コントリビューション」の節でリンクします。確認は [readme.md](readme.md) のスクリプトが README と一緒に行い、`<...>` 以外の行が一字一句同じかを見ます。
 

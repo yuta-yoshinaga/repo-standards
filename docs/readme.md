@@ -2,7 +2,7 @@
 
 `CONTRIBUTING.md` のひな形は [contributing.md](contributing.md) にあります。
 
-リバーシの 22 リポジトリの README は、この形に揃えます。言語を増やすときは、ここから写して `<...>` を埋めてください。
+リバーシの各リポジトリの README は、この形に揃えます。言語を増やすときは、ここから写して `<...>` を埋めてください。
 
 確認には Python 3.12 と `curl` を使います。
 
@@ -13,7 +13,7 @@ python3 -I scripts/check_readme.py --file README.md reversihaskell  # コミッ�
 
 `--file` では、同じ場所の `CONTRIBUTING.md` も確認します。
 
-リポジトリを増やしたら、`scripts/check_readme.py` の `KINDS` に名前を足します。ほかの README に新しい版へのリンクがなければ、確認が失敗します。
+リポジトリを増やしたら、`scripts/check_readme.py` の `KINDS` と `settings/expected.json` に名前を足します。ほかの README に新しい版へのリンクがなければ、確認が失敗します。
 
 ## 見出しの順番
 
@@ -65,7 +65,7 @@ python3 -I scripts/check_readme.py --file README.md reversihaskell  # コミッ�
 
 ## ほかの版
 
-<ほかの 21 リポジトリすべてへのリンク>
+<ほかのリポジトリすべてへのリンク>
 
 ## 開発
 
@@ -92,7 +92,7 @@ python3 -I scripts/check_readme.py --file README.md reversihaskell  # コミッ�
 [MIT](LICENSE)
 ````
 
-API ドキュメントへのリンクは「仕組み」のこの 1 文だけにします。ほかに書けるのは、「開発」のブランチの表の `develop` の行だけです。
+API ドキュメントへのリンクは「仕組み」のこの 1 文だけにします。ほかに書けるのは、「開発」のブランチの表の `develop` の行だけです。`reversicobol` は、COBOL に合う標準の道具がないので API ドキュメントを作りません。この 1 文も書きません。
 
 ## アプリ版で違うところ
 
