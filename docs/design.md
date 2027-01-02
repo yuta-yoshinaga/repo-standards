@@ -25,7 +25,7 @@
 | `Game` | 手番、パス、終局、待った、棋譜からの復元 |
 | `Cpu` | 強さごとの手の選び方 |
 | `Search` | 先読み |
-| `Setting` | 設定の値と検査。JSON は読まない |
+| `Setting` | 設定の値と検査。JSON は読まず、画面の JSON の項目名も持たない (serde などの注釈も付けない) |
 | `Event` | 起きたことの種類。表示の順番どおりに並べる |
 | `Picker` | 乱数の窓口。試験では決まった数列に替える |
 
@@ -48,13 +48,38 @@ COBOL のように関数を値として渡せない言語では、窓口を「�
 
 | 元 | 写す先 | 対象 |
 |---|---|---|
-| reversijava | reversispring | ルール、対局の操作、応答の JSON の型 |
-| reversiform | reversiwpf、reversi4colorform、reversi4colorwpf | `Model` のうち、名前空間のほかに違いがないファイル |
-| reversi4colorform | reversi4colorwpf | 同じく `Model` のうち、4 色だけのルールのファイル |
+| reversijava | reversispring | `model` の全ファイル |
+| reversiform | reversiwpf、reversi4colorform、reversi4colorwpf | `HslColor`、`ReversiAnz`、`ReversiCursor`、`ReversiHistory`、`ReversiPoint`、`ReversiRecord`、`ReversiSave` |
+| reversiform | reversiwpf | `MyReversi`、`ReversiSearch` |
+| reversiform | reversi4colorform、reversi4colorwpf | `ReversiTheme` |
+| reversi4colorform | reversi4colorwpf | `MyReversi`、`ReversiConst`、`ReversiSearch`、`ReversiSetting` |
 | reversigo | 画面を共有する版 | `public/` (今の `shared-page` の仕組みのまま) |
+
+C# のファイルは、名前空間の行だけが違ってかまいません。
 
 ## 守られているかの確認
 
+- コマンドの振り分けは、必ず対局の操作を通します。変換がルールを直接呼ぶと、依存の向きの確認では見つかりません。
 - 依存の向きは、各リポジトリの CI で確かめます。Swift や Haskell のように、ビルドの設定で逆向きの依存がコンパイルできないなら、それで十分です。できない言語では試験を足します。
 - 設計を変えるときは、先に対局の記録の試験を用意し、変更の前後で応答が同じことを確かめます。**記録を新しい実装に合わせて作り直しません。**
 - 設計の変更と、動きの変更は、別の Pull Request にします。
+
+## いまの状態
+
+2027-01-02 に調べた結果です。揃えたら、この表も直します。
+
+| リポジトリ | 役割の分け方 | 依存の向きの確認 | 残っていること |
+|---|---|---|---|
+| reversikotlin | 基準どおり | 試験 | なし |
+| reversiswift、reversihaskell | 基準どおり | ビルド | なし |
+| reversiobjectivec | 基準どおり | ビルド (見えるヘッダーを層ごとに限る) | なし |
+| reversic、reversicplusplus、reversid、reversizig | 基準どおり | なし | 確認を足す |
+| reversirust | `Setting` と `Color` に serde の注釈がある | なし | JSON の読み取りを変換へ移し、確認を足す |
+| reversielixir | 対局の操作がない。`Setting` が JSON を読む | なし | 対局の操作を作り、読み取りを変換へ移し、確認を足す |
+| reversicobol | 対局の操作がない。設定の検査が変換にある | なし | 対局の操作を作り、検査をルールへ移し、確認を足す |
+| reversigo | 役割は基準どおり。ルールの部品は前の形 | 試験 | ルールの部品を分ける |
+| reversiphp、reversi4colorphp | 役割は分かれている。ルールの部品は前の形 | 試験 | ルールの部品を分ける |
+| reversijava、reversispring、reversi4colorjava、reversinodejs、ReversiPython、reversiruby、ReversiAspDotNetCore | ルール、進行、応答の組み立てが混ざっている | なし | 対局の記録の試験を確かめ、なければ足してから分ける |
+| reversiwpf、reversiform、reversi4colorwpf、reversi4colorform | 大きなクラスが残っている | なし | 写しの確認を足す。分けるのは、対局の記録の試験を足してから |
+| electron_reversi | reversinodejs に従う | なし | reversinodejs と一緒に進む |
+| electron_reversi4color | 1 ファイルに混ざっている | なし | 中を分ける |
