@@ -9,6 +9,7 @@ Exit code: 0 no difference, 1 differences, 2 a README could not be read.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 import re
 import subprocess
 import sys
@@ -93,12 +94,18 @@ def check(repo, text):
                  if pages in line and not sentence.match(line) and not line.startswith('| `develop` |')]
         if other:
             found.append('the API documentation is linked again: ' + ' // '.join(other))
+    elif 'API ドキュメント' in text:
+        found.append('an Electron game has no API documentation, its page is the game')
 
     others = content.get('ほかの版', '')
-    linked = set(re.findall(r'\]\(https://github\.com/' + OWNER + r'/([\w.-]+)\)', others))
+    links = re.findall(r'\]\(https://github\.com/' + OWNER + r'/([\w.-]+)\)', others)
+    linked = set(links)
     if linked != set(KIND) - {repo}:
         found.append('ほかの版: missing ' + str(sorted(set(KIND) - {repo} - linked))
                      + ', unexpected ' + str(sorted(linked - set(KIND) | linked & {repo})))
+
+    if len(links) != len(linked):
+        found.append('ほかの版: linked more than once: ' + str(sorted({r for r in links if links.count(r) > 1})))
 
     develop = content.get('開発', '')
     for part in ('[CLAUDE.md](CLAUDE.md)', '変更は `develop` 向けの Pull Request で送ってください。',
@@ -110,6 +117,12 @@ def check(repo, text):
     if not text.endswith('\n') or text.endswith('\n\n'):
         found.append('the file must end with one newline')
     return found
+
+
+def missing_scripts(text, root):
+    """Return the scripts that the README of a local checkout names but that do not exist."""
+    names = set(re.findall(r'(?<![\w./-])((?:\./)?(?:\.claude/)?scripts/[\w./-]+\.(?:sh|ps1|py))', text))
+    return ['no such file: ' + name for name in sorted(names) if not (root / name).is_file()]
 
 
 def fetch(repo):
@@ -133,8 +146,9 @@ def main(argv=None):
     def read(repo):
         try:
             if args.file:
-                with open(args.file, encoding='utf-8') as source:
-                    return check(repo, source.read())
+                path = Path(args.file)
+                text = path.read_text(encoding='utf-8')
+                return check(repo, text) + missing_scripts(text, path.parent)
             return check(repo, fetch(repo))
         except (OSError, UnicodeError, subprocess.CalledProcessError) as error:
             return error

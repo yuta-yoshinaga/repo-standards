@@ -64,6 +64,9 @@ class CheckReadmeTests(unittest.TestCase):
         def add_self(text):
             return text.replace("## 開発", f"- [自分](https://github.com/{cr.OWNER}/{REPO})\n\n## 開発")
 
+        def link_twice(text):
+            return text.replace("## 開発", f"- [x](https://github.com/{cr.OWNER}/reversigo)\n\n## 開発")
+
         def yellow_badge(text):
             return text.replace("License-MIT-blue.svg", "License-MIT-yellow.svg")
 
@@ -79,6 +82,7 @@ class CheckReadmeTests(unittest.TestCase):
         cases = [(remove_api, "仕組み: no sentence"), (duplicate_api_url, "the API documentation is linked again"),
                  (rename_heading, "headings:"), (reorder_headings, "headings:"),
                  (remove_sibling, "ほかの版: missing ['"), (add_self, "ほかの版: missing [], unexpected ['"),
+                 (link_twice, "ほかの版: linked more than once: ['reversigo']"),
                  (yellow_badge, "head: the badges"), (remove_image, "head: 4 blocks"),
                  (remove_pr, "開発: does not say 変更は"), (two_final_newlines, "the file must end")]
         for mutate, expected in cases:
@@ -112,6 +116,24 @@ class CheckReadmeTests(unittest.TestCase):
     def test_electron_does_not_require_api_sentence(self):
         text = re.sub(r"^.*の説明は \[API ドキュメント\].*\n", "", template_readme("electron_reversi"), flags=re.M)
         self.assertFalse(any(issue.startswith("仕組み: no sentence") for issue in cr.check("electron_reversi", text)))
+        wrong = "an Electron game has no API documentation, its page is the game"
+        self.assertNotIn(wrong, cr.check("electron_reversi", text))
+        self.assertIn(wrong, cr.check("electron_reversi", template_readme("electron_reversi")))
+
+    def test_local_file_may_name_only_scripts_that_exist(self):
+        text = "`bash scripts/a.sh` `.claude/scripts/b.sh` `https://example.com/scripts/c.sh` `scripts/d.sh`"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("scripts/a.sh", ".claude/scripts/b.sh"):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).touch()
+            self.assertEqual(cr.missing_scripts(text, root), ["no such file: scripts/d.sh"])
+            readme = root / "README.md"
+            readme.write_text(template_readme(), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(cr.main(["--file", str(readme), REPO]), 0)
+                readme.write_text(template_readme().replace("`test`", "`scripts/d.sh`"), encoding="utf-8")
+                self.assertEqual(cr.main(["--file", str(readme), REPO]), 1)
 
     def test_desktop_requires_download_line(self):
         text = template_readme("reversiwpf")
