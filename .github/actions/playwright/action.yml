@@ -1,0 +1,27 @@
+name: Install a Playwright browser
+description: >-
+  Installs one browser and the system packages it needs. The packages are cached, because the
+  Ubuntu mirror sometimes needs more than ten minutes for them. Run npm ci before.
+inputs:
+  browser:
+    description: chromium or webkit
+    required: true
+  directory:
+    description: The folder with the package-lock.json that has Playwright
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      # A new month starts a new cache, so that replaced packages do not pile up.
+      run: echo "system=$ImageOS-$(uname -m)-$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/playwright-packages
+        key: playwright-packages-${{ inputs.browser }}-${{ steps.key.outputs.system }}-${{ hashFiles(format('{0}/package-lock.json', inputs.directory)) }}
+    - shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        BROWSER: ${{ inputs.browser }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh" "$BROWSER"
