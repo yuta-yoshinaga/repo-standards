@@ -59,6 +59,15 @@ C# のファイルは、名前空間の行だけが違ってかまいません�
 
 ## 守られているかの確認
 
+`scripts/check_design.py` が、依存の向きと、写したコードのずれを調べます。対象のリポジトリは、CI で [.github/actions/design](../.github/actions/design/action.yml) を SHA 固定で使います。手元では次のように実行します。
+
+```sh
+python3 -I scripts/check_design.py check reversirust --root ../reversirust
+python3 -I scripts/check_design.py sync reversispring --root ../reversispring   # 元の develop からもう一度写す
+```
+
+元のリポジトリの `develop` と比べるので、元だけを変えると、写した側の CI が失敗します。元をマージしたら、すぐに `sync` して写した側にも Pull Request を出してください。
+
 - コマンドの振り分けは、必ず対局の操作を通します。変換がルールを直接呼ぶと、依存の向きの確認では見つかりません。
 - 依存の向きは、各リポジトリの CI で確かめます。Swift や Haskell のように、ビルドの設定で逆向きの依存がコンパイルできないなら、それで十分です。できない言語では試験を足します。
 - 設計を変えるときは、先に対局の記録の試験を用意し、変更の前後で応答が同じことを確かめます。**記録を新しい実装に合わせて作り直しません。**

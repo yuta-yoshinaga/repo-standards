@@ -1,0 +1,15 @@
+name: Check the design
+description: >-
+  Checks a Reversi repository against docs/design.md: the direction of dependencies, and that code
+  copied from another repository is still the same as on its develop branch.
+inputs:
+  repository:
+    description: The name of the repository
+    default: ${{ github.event.repository.name }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        REPOSITORY: ${{ inputs.repository }}
+      run: python3 -I "$GITHUB_ACTION_PATH/../../../scripts/check_design.py" check "$REPOSITORY" --root .

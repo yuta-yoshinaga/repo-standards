@@ -8,7 +8,7 @@ GitHub Actions でブラウザ試験の準備をする部品は [.github/actions
 
 リバーシの README のひな形と確認の手順は [docs/readme.md](docs/readme.md) にあります。
 
-リバーシの設計の基準 (役割の分け方と依存の向き) は [docs/design.md](docs/design.md) にあります。
+リバーシの設計の基準 (役割の分け方と依存の向き) は [docs/design.md](docs/design.md) にあります。確認は `scripts/check_design.py` と [.github/actions/design](.github/actions/design/action.yml) で行います。この部品も SHA 固定です。
 
 ## 使い方
 
