@@ -98,6 +98,9 @@ class CheckReadmeTests(unittest.TestCase):
         text = template_readme().replace("| `test` | 試験 |", f"| `develop` | [API](https://{cr.OWNER}.github.io/{REPO}/) |")
         self.assertEqual(cr.check(REPO, text), [])
 
+    def test_crlf_is_accepted(self):
+        self.assertEqual(cr.check(REPO, template_readme().replace("\n", "\r\n")), [])
+
     def test_heading_inside_code_block_is_ignored(self):
         text = template_readme().replace("## できること", "```sh\n## コード例\n```\n\n## できること", 1)
         self.assertEqual(cr.check(REPO, text), [])

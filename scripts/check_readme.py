@@ -55,6 +55,7 @@ def badges(repo):
 
 def check(repo, text):
     """Return the differences between a README and the template."""
+    text = text.replace('\r\n', '\n')  # some of the repositories keep CRLF
     kind = KIND[repo]
     url = f'https://github.com/{OWNER}/{repo}'
     pages = f'https://{OWNER}.github.io/{repo}/'

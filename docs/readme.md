@@ -85,3 +85,38 @@ API ドキュメントへのリンクは「仕組み」のこの 1 文だけに�
 - Electron 版の GitHub Pages はゲーム本体で、API ドキュメントはありません
 - 画像は `.github/images/board.png` にも置けます
 - 「開発」の最後の文は「`master` にマージすると、アプリを添付した [Release](https://github.com/yuta-yoshinaga/<repo>/releases) が作られます。」とします
+
+WPF 版と Windows Forms 版の「仕組み」と「開発」は、次の形にします。`<App>` はアプリのフォルダ名です。Windows Forms 版の画面は `FormMain.cs` と `SettingForm.cs` です。
+
+````markdown
+## 仕組み
+
+| 場所 | 役割 |
+|---|---|
+| `<App>/Model/` | ルール、CPU、設定、戦績、更新の確認。画面には依存しない |
+| `<App>/MainWindow.xaml` | 対局の画面 |
+| `<App>/SettingWindow.xaml` | 設定の画面 |
+| `<App>.Tests/` | `Model/` の試験 |
+| `tools/<試験のフォルダ>/` | Windows で本物のアプリを操作する試験 |
+| `installer/` | インストーラーの設定 |
+
+クラスの説明は [API ドキュメント](https://yuta-yoshinaga.github.io/<repo>/) で読めます。`develop` にマージするたびに更新されます。
+
+## 開発
+
+```sh
+git clone https://github.com/yuta-yoshinaga/<repo>.git
+cd <repo>
+```
+
+Docker または .NET SDK 10 が必要です。
+
+| コマンド | 内容 |
+|---|---|
+| `bash scripts/lint.sh` | アプリと試験のビルド。警告があれば失敗 |
+| `bash scripts/test.sh` | `Model/` の試験 |
+
+ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。変更は `develop` 向けの Pull Request で送ってください。
+
+`master` にマージすると、アプリを添付した [Release](https://github.com/yuta-yoshinaga/<repo>/releases) が作られます。
+````
