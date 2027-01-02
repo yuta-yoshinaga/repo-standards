@@ -13,7 +13,7 @@ python3 -I scripts/check_readme.py --file README.md reversihaskell  # コミッ�
 
 `--file` では、同じ場所の `CONTRIBUTING.md` も確認します。
 
-リポジトリを増やしたら、`scripts/check_readme.py` の `KINDS` と `settings/expected.json` に名前を足します。ほかの README に新しい版へのリンクがなければ、確認が失敗します。
+リポジトリを増やしたら、`scripts/check_readme.py` の `KINDS` と `settings/expected.json` に名前を足します。ほかの README に新しい版へのリンクがなければ、確認が失敗します。[プロフィールページ](https://github.com/yuta-yoshinaga/yuta-yoshinaga)の `generate.py` の `VERSIONS` にも足し、`python3 -I generate.py` を実行します。
 
 ## 見出しの順番
 
