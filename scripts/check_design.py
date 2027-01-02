@@ -66,10 +66,11 @@ FORM = ('reversiform', 'ReversiForm/Model')
 FORM4 = ('reversi4colorform', 'Reversi4colorForm/Model')
 ALL_FORMS = ['HslColor.cs', 'ReversiAnz.cs', 'ReversiCursor.cs', 'ReversiHistory.cs', 'ReversiPoint.cs',
              'ReversiRecord.cs', 'ReversiSave.cs']
-JAVA_MODEL = 'java/jp/gr/java_conf/yuta_yoshinaga/reversi/model'
+JAVA = 'jp/gr/java_conf/yuta_yoshinaga/reversi/'
 # repository: [(source repository, its folder, the folder here, files or None for the whole folder)]
 COPIES = {
-    'reversispring': [('reversijava', JAVA_MODEL.replace('java/', 'src/', 1), 'src/main/' + JAVA_MODEL, None)],
+    'reversispring': [('reversijava', f'src/{JAVA}{part}', f'src/main/java/{JAVA}{part}', None)
+                      for part in ('model', 'usecase', 'adapter')],
     'reversiwpf': [(*FORM, 'ReversiWpf/Model', [*ALL_FORMS, 'MyReversi.cs', 'ReversiSearch.cs'])],
     'reversi4colorform': [(*FORM, FORM4[1], [*ALL_FORMS, 'ReversiTheme.cs'])],
     'reversi4colorwpf': [
@@ -193,6 +194,10 @@ def normal(data, suffix):
 def copied(source, target, names):
     """Yield (name, file in the source, file here)."""
     if names is None:
+        for folder in (source, target):
+            inside = next((p for p in folder.glob('*') if p.is_dir()), None)
+            if inside:
+                raise CannotCheck(f'{inside.name}/ in a copied folder is not compared')
         names = sorted({p.name for folder in (source, target) for p in folder.glob('*') if p.is_file()})
     for name in names:
         yield name, source / name, target / name
@@ -228,6 +233,7 @@ def sync(root, copies, sources):
                 if copy.is_file():
                     space = re.search(rb'^namespace +([\w.]+)', copy.read_bytes(), flags=re.M)[1]
                 data = re.sub(rb'^namespace +[\w.]+', b'namespace ' + space, data, flags=re.M)
+            copy.parent.mkdir(parents=True, exist_ok=True)
             copy.write_bytes(data)
             print('copied', f'{here}/{name}')
 

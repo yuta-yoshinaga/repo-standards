@@ -163,6 +163,19 @@ class CopyTests(unittest.TestCase):
             cd.sync(self.root, copies, self.sources)
         self.assertTrue((self.root / 'B/Model/Own.java').is_file())
 
+    def test_sync_makes_a_new_folder(self):
+        write(self.sources['a'], {'A/Model/X.java': 'package a;\n'})
+        self.root.mkdir()
+        with contextlib.redirect_stdout(io.StringIO()):
+            cd.sync(self.root, [('a', 'A/Model', 'B/Model', None)], self.sources)
+        self.assertEqual((self.root / 'B/Model/X.java').read_text(), 'package a;\n')
+
+    def test_a_folder_in_a_copied_folder_is_not_ignored(self):
+        copies = self.files({'X': ''}, {'X': ''}, '.java')
+        write(self.sources['a'], {'A/Model/inside/Y.java': ''})
+        with self.assertRaises(cd.CannotCheck):
+            cd.check_copies(self.root, copies, self.sources)
+
     def test_a_source_without_the_folder_cannot_be_checked(self):
         with self.assertRaises(cd.CannotCheck):
             cd.check_copies(self.root, [('a', 'Gone', 'B/Model', None)], self.sources)
