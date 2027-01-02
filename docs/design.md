@@ -25,7 +25,7 @@
 | `Game` | 手番、パス、終局、待った、棋譜からの復元 |
 | `Cpu` | 強さごとの手の選び方 |
 | `Search` | 先読み |
-| `Setting` | 設定の値と検査。JSON は読まず、画面の JSON の項目名も持たない (serde などの注釈も付けない) |
+| `Setting` | 設定の値と検査。JSON は読まず、画面の JSON の項目名も持たない (serde などの注釈も付けない)。Java のように、ライブラリが項目名のまま値を入れる言語では、そのクラスをそのまま使ってよい |
 | `Event` | 起きたことの種類。表示の順番どおりに並べる |
 | `Picker` | 乱数の窓口。試験では決まった数列に替える |
 
@@ -48,7 +48,7 @@ COBOL のように関数を値として渡せない言語では、窓口を「�
 
 | 元 | 写す先 | 対象 |
 |---|---|---|
-| reversijava | reversispring | `model` の全ファイル |
+| reversijava | reversispring | `model`、`usecase`、`adapter` の全ファイル |
 | reversiform | reversiwpf、reversi4colorform、reversi4colorwpf | `HslColor`、`ReversiAnz`、`ReversiCursor`、`ReversiHistory`、`ReversiPoint`、`ReversiRecord`、`ReversiSave` |
 | reversiform | reversiwpf | `MyReversi`、`ReversiSearch` |
 | reversiform | reversi4colorform、reversi4colorwpf | `ReversiTheme` |
@@ -82,13 +82,11 @@ python3 -I scripts/check_design.py sync reversispring --root ../reversispring   
 | reversikotlin | 基準どおり | 試験 | なし |
 | reversiswift、reversihaskell | 基準どおり | ビルド | なし |
 | reversiobjectivec | 基準どおり | ビルド (見えるヘッダーを層ごとに限る) | なし |
-| reversic、reversicplusplus、reversid、reversizig | 基準どおり | なし | 確認を足す |
-| reversirust | `Setting` と `Color` に serde の注釈がある | なし | JSON の読み取りを変換へ移し、確認を足す |
-| reversielixir | 対局の操作がない。`Setting` が JSON を読む | なし | 対局の操作を作り、読み取りを変換へ移し、確認を足す |
-| reversicobol | 対局の操作がない。設定の検査が変換にある | なし | 対局の操作を作り、検査をルールへ移し、確認を足す |
+| reversic、reversicplusplus、reversid、reversizig、reversirust、reversielixir、reversicobol | 基準どおり | `check_design.py` | なし |
 | reversigo | 役割は基準どおり。ルールの部品は前の形 | 試験 | ルールの部品を分ける |
 | reversiphp、reversi4colorphp | 役割は分かれている。ルールの部品は前の形 | 試験 | ルールの部品を分ける |
-| reversijava、reversispring、reversi4colorjava、reversinodejs、ReversiPython、reversiruby、ReversiAspDotNetCore | ルール、進行、応答の組み立てが混ざっている | なし | 対局の記録の試験を確かめ、なければ足してから分ける |
-| reversiwpf、reversiform、reversi4colorwpf、reversi4colorform | 大きなクラスが残っている | なし | 写しの確認を足す。分けるのは、対局の記録の試験を足してから |
+| reversijava、reversispring | 基準どおり。盤の `Reversi` と進行の `ReversiPlay` は前の名前のまま | 試験 (reversijava)、写しの確認 (reversispring) | なし |
+| reversi4colorjava、reversinodejs、ReversiPython、reversiruby、ReversiAspDotNetCore | ルール、進行、応答の組み立てが混ざっている | なし | 対局の記録の試験を確かめ、なければ足してから分ける |
+| reversiwpf、reversiform、reversi4colorwpf、reversi4colorform | 大きなクラスが残っている | 写しの確認だけ (`check_design.py`) | 対局の記録の試験を足してから分ける |
 | electron_reversi | reversinodejs に従う | なし | reversinodejs と一緒に進む |
 | electron_reversi4color | 1 ファイルに混ざっている | なし | 中を分ける |
