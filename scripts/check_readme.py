@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that the README of every Reversi repository follows docs/readme.md.
+"""Check that README.md and CONTRIBUTING.md of every Reversi repository follow docs/.
 
     check_readme.py                       # the develop branch of every repository
     check_readme.py reversigo reversiruby # only these
@@ -22,13 +22,16 @@ KINDS = {
     'electron': ['electron_reversi', 'electron_reversi4color'],
     'desktop': ['reversiwpf', 'reversiform', 'reversi4colorwpf', 'reversi4colorform'],
 }
+# These have their own screens, or are the source of the shared page.
+NO_SHARED_PAGE = {*KINDS['desktop'], 'reversigo'}
+DOCS = Path(__file__).resolve().parents[1] / 'docs'
 KIND = {repo: kind for kind, repos in KINDS.items() for repo in repos}
 INSTALL = 'アプリの入れ方'
 # Required headings, in this order. ルール is required in the four-colour games only.
 HEADINGS = {
-    'server': ['できること', 'ルール', '動かし方', '仕組み', 'ほかの版', '開発', 'ライセンス'],
-    'electron': ['できること', 'ルール', INSTALL, '動かし方', '仕組み', 'ほかの版', '開発', 'ライセンス'],
-    'desktop': ['できること', 'ルール', INSTALL, '仕組み', 'ほかの版', '開発', 'ライセンス'],
+    'server': ['できること', 'ルール', '動かし方', '仕組み', 'ほかの版', '開発', 'コントリビューション', 'ライセンス'],
+    'electron': ['できること', 'ルール', INSTALL, '動かし方', '仕組み', 'ほかの版', '開発', 'コントリビューション', 'ライセンス'],
+    'desktop': ['できること', 'ルール', INSTALL, '仕組み', 'ほかの版', '開発', 'コントリビューション', 'ライセンス'],
 }
 # Allowed besides the required ones. SignPath asks for "Privacy policy" by that name.
 EXTRA = {'electron_reversi': ['Privacy policy'], 'electron_reversi4color': ['データの保存と通信']}
@@ -113,8 +116,12 @@ def check(repo, text):
                  '`master`', f'[Release]({url}/releases)'):
         if part not in develop:
             found.append('開発: does not say ' + part)
+    if content.get('コントリビューション', '').strip() != invitation().strip():
+        found.append('コントリビューション: must be exactly as in the template')
     if not content.get('ライセンス', '').strip().startswith('[MIT](LICENSE)'):
         found.append('ライセンス: must start with [MIT](LICENSE)')
+    if re.search(r'\n{3}(?!$)', text):
+        found.append('two blank lines in a row')
     if not text.endswith('\n') or text.endswith('\n\n'):
         found.append('the file must end with one newline')
     return found
@@ -126,8 +133,60 @@ def missing_scripts(text, root):
     return ['no such file: ' + name for name in sorted(names) if not (root / name).is_file()]
 
 
-def fetch(repo):
-    url = f'https://raw.githubusercontent.com/{OWNER}/{repo}/develop/README.md'
+def template(name):
+    """Return the first example in a document of docs/."""
+    text = (DOCS / name).read_text(encoding='utf-8')
+    return re.search(r'^````markdown\n(.*?)^````$', text, flags=re.M | re.S)[1]
+
+
+def invitation():
+    """Return the section コントリビューション, which is the same in every README."""
+    return re.search(r'^## コントリビューション\n(.*?)(?=^## )', template('readme.md'), flags=re.M | re.S)[1]
+
+
+def check_contributing(repo, text, title):
+    """Return the differences between a CONTRIBUTING.md and the template.
+
+    Every line must be the same, except where the template has a <slot>.
+    """
+    slots = {
+        '- <必要なもの>': r'(?:- \S.*\n)+',
+        '<初回に実行するコマンド>': r'(?:(?!```)\S.*\n)*',
+        '<確認のコマンド>': r'(?:(?!```)\S.*\n)+',
+        '- <このリポジトリの注意>': r'(?:- \S.*\n)*',
+    }
+    text = text.replace('\r\n', '\n')
+    position = 0
+    for line in template('contributing.md').replace('<repo>', repo).replace('<名前>', title).splitlines():
+        if line.startswith('- 画面は [reversigo]') and repo in NO_SHARED_PAGE:
+            if line in text:
+                return ['CONTRIBUTING.md: the page is not a copy here, remove: ' + line]
+            continue
+        # A slot takes every line of its kind, so it must stop before the next fixed line.
+        pattern = slots.get(line)
+        if pattern:
+            end = re.compile(pattern).match(text, position)
+            following = text[position:end.end()] if end else ''
+            fixed = [m.start() for m in re.finditer(r'^- (?:ほかの道具と版は|画面は \[reversigo\]|`\.claude/hooks/shared-hooks)', following, flags=re.M)]
+            stop = position + fixed[0] if fixed else (end.end() if end else position)
+            if stop == position and pattern.endswith('+'):
+                return ['CONTRIBUTING.md: nothing in place of ' + line]
+            position = stop
+        elif text.startswith(line + '\n', position):
+            position += len(line) + 1
+        else:
+            return ['CONTRIBUTING.md: expected: ' + line + '\n      found: ' + text[position:].split('\n')[0]]
+    rest = text[position:]
+    found = ['CONTRIBUTING.md: unexpected at the end: ' + rest.strip()[:80]] if rest else []
+    return found + ['CONTRIBUTING.md: a <slot> was not filled: ' + s for s in re.findall(r'<[^\x00-\x7f][^>\n]*>', text)]
+
+
+def title_of(readme):
+    return readme.replace('\r\n', '\n').split('\n')[0].removeprefix('# ')
+
+
+def fetch(repo, name='README.md'):
+    url = f'https://raw.githubusercontent.com/{OWNER}/{repo}/develop/{name}'
     return subprocess.run(['curl', '-fsSL', '--retry', '5', '--retry-all-errors', '--max-time', '30', url],
                           check=True, capture_output=True).stdout.decode('utf-8')
 
@@ -149,8 +208,11 @@ def main(argv=None):
             if args.file:
                 path = Path(args.file)
                 text = path.read_text(encoding='utf-8')
-                return check(repo, text) + missing_scripts(text, path.parent)
-            return check(repo, fetch(repo))
+                guide = (path.parent / 'CONTRIBUTING.md').read_text(encoding='utf-8')
+                return (check(repo, text) + check_contributing(repo, guide, title_of(text))
+                        + missing_scripts(text + guide, path.parent))
+            text = fetch(repo)
+            return check(repo, text) + check_contributing(repo, fetch(repo, 'CONTRIBUTING.md'), title_of(text))
         except (OSError, UnicodeError, subprocess.CalledProcessError) as error:
             return error
 
