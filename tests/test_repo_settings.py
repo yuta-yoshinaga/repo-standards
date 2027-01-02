@@ -27,7 +27,7 @@ class ExpectedValidationTests(unittest.TestCase):
                 rs.load_expected(path)
 
     def test_real_expected_file_is_valid(self):
-        self.assertEqual(len(rs.load_expected(Path(__file__).parents[1] / "settings/expected.json")["repositories"]), 29)
+        self.assertEqual(len(rs.load_expected(Path(__file__).parents[1] / "settings/expected.json")["repositories"]), 34)
 
     def test_unknown_default_setting(self):
         self.assert_invalid(lambda x: x["defaults"].update(mystery=True))
